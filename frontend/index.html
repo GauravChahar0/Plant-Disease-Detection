@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PlantGuard AI — Plant Disease Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>" />
+    <script>
+        (function() {
+            try {
+                const savedTheme = localStorage.getItem('plantguard_theme');
+                if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                }
+            } catch(e) {}
+        })();
+    </script>
+</head>
+<body>
+    <!-- ═══════════════════ NAVBAR ═══════════════════ -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="#" class="nav-logo">
+                <span class="logo-icon">🌿</span>
+                <span class="logo-text">PlantGuard<span class="logo-accent">AI</span></span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="#home">Home</a></li>
+                <li><a href="#detect">Detect</a></li>
+                <li><a href="#how-it-works">How It Works</a></li>
+                <li><a href="#plants">Plants</a></li>
+                
+                <li><a href="#faqSection">FAQs</a></li>
+                <li>
+                    <a href="https://drive.google.com/drive/folders/11VOvWhq4AAYxe6eZ1dElg188s2VvMgKe?usp=drive_link" target="_blank" rel="noopener noreferrer" class="nav-download-link" id="navDownloadBtn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                        </svg>
+                        Download App
+                    </a>
+                </li>
+            </ul>
+            <div class="nav-actions">
+                <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="Toggle light/dark mode" title="Toggle theme">
+                    <span class="theme-icon sun-icon">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                    </span>
+                    <span class="theme-icon moon-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </span>
+                </button>
+                <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ═══════════════════ HERO ═══════════════════ -->
+    <section class="hero" id="home">
+        <div class="hero-bg">
+            <div class="hero-shape hero-shape-1"></div>
+            <div class="hero-shape hero-shape-2"></div>
+            <div class="hero-shape hero-shape-3"></div>
+            <div class="floating-leaf leaf-1">🍃</div>
+            <div class="floating-leaf leaf-2">🌱</div>
+            <div class="floating-leaf leaf-3">🍀</div>
+            <div class="floating-leaf leaf-4">🌿</div>
+        </div>
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="badge-dot"></span>
+                AI-Powered Detection
+            </div>
+            <h1 class="hero-title">
+                Protect Your Plants<br />
+                with <span class="gradient-text">Artificial Intelligence</span>
+            </h1>
+            <p class="hero-subtitle">
+                Upload a photo of any plant leaf and our MobileNetV2 deep learning model
+                will classify leaf images across <strong>14 plant species</strong> and <strong>38 classes</strong>,
+                providing actionable treatment recommendations.
+            </p>
+            <div class="hero-actions">
+                <a href="#detect" class="btn btn-primary btn-lg">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Start Detection
+                </a>
+                <a href="#how-it-works" class="btn btn-outline btn-lg">Learn More</a>
+            </div>
+            <div class="hero-stats">
+                <div class="stat">
+                    <span class="stat-number">14</span>
+                    <span class="stat-label">Plant Species</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat">
+                    <span class="stat-number">38</span>
+                    <span class="stat-label">Classes</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat">
+                    <span class="stat-number">224</span>
+                    <span class="stat-label">Pixel Input</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ DETECTION SECTION ═══════════════════ -->
+    <section class="section detect-section" id="detect">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">🔬 Disease Detection</span>
+                <h2 class="section-title">Upload & Analyze</h2>
+                <p class="section-desc">Take a clear photo of the affected plant leaf and let our AI do the rest.</p>
+            </div>
+
+            <div class="detect-grid">
+                <!-- Upload Area -->
+                <div class="upload-card" id="uploadCard">
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" id="fileInput" accept="image/*" hidden />
+                        <div class="upload-placeholder" id="uploadPlaceholder">
+                            <div class="upload-icon">
+                                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="17 8 12 3 7 8"/>
+                                    <line x1="12" y1="3" x2="12" y2="15"/>
+                                </svg>
+                            </div>
+                            <h3>Drag & Drop Your Image</h3>
+                            <p>or <span class="upload-browse">browse files</span></p>
+                            <span class="upload-hint">Supports JPG, PNG, BMP, WebP — Max 10 MB</span>
+                        </div>
+                        <div class="upload-preview" id="uploadPreview" style="display:none;">
+                            <img id="previewImage" alt="Uploaded leaf preview" />
+                            <button class="btn-remove" id="removeBtn" title="Remove image">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-block" id="analyzeBtn" disabled>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        Analyze Leaf
+                    </button>
+                </div>
+
+                <!-- Results Area -->
+                <div class="results-card" id="resultsCard">
+                    <!-- Empty State -->
+                    <div class="results-empty" id="resultsEmpty">
+                        <div class="empty-icon">🔍</div>
+                        <h3>Awaiting Analysis</h3>
+                        <p>Upload an image and click "Analyze Leaf" to see results here.</p>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div class="results-loading" id="resultsLoading" style="display:none;">
+                        <div class="loader">
+                            <div class="loader-ring"></div>
+                            <div class="loader-ring"></div>
+                            <div class="loader-ring"></div>
+                            <span class="loader-icon">🌿</span>
+                        </div>
+                        <h3>Analyzing Your Plant...</h3>
+                        <p>Our AI model is examining the leaf for diseases.</p>
+                    </div>
+
+                    <!-- Results Content -->
+                    <div class="results-content" id="resultsContent" style="display:none;">
+                        <!-- Top Prediction -->
+                        <div class="result-top" id="resultTop">
+                            <div class="result-severity" id="resultSeverity">Healthy</div>
+                            <div class="result-header">
+                                <div>
+                                    <h3 class="result-plant" id="resultPlant">—</h3>
+                                    <p class="result-disease" id="resultDisease">—</p>
+                                </div>
+                                <div class="result-confidence-ring" id="confidenceRing">
+                                    <svg viewBox="0 0 100 100">
+                                        <circle cx="50" cy="50" r="42" class="ring-bg" />
+                                        <circle cx="50" cy="50" r="42" class="ring-fill" id="ringFill" />
+                                    </svg>
+                                    <span class="ring-text" id="ringText">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Disease Info -->
+                        <div class="result-info" id="resultInfo">
+                            <div class="info-block">
+                                <h4>📋 Description</h4>
+                                <p id="resultDescription">—</p>
+                            </div>
+                            <div class="info-block">
+                                <h4>💊 Treatment</h4>
+                                <p id="resultTreatment">—</p>
+                            </div>
+                        </div>
+
+                        <!-- Other Predictions -->
+                        <div class="result-others">
+                            <h4>Other Possibilities</h4>
+                            <div class="prediction-bars" id="predictionBars"></div>
+                        </div>
+                    </div>
+
+                    <!-- Error State -->
+                    <div class="results-error" id="resultsError" style="display:none;">
+                        <div class="error-icon">⚠️</div>
+                        <h3>Analysis Failed</h3>
+                        <p id="errorMessage">Something went wrong. Please try again.</p>
+                        <button class="btn btn-outline" id="retryBtn">Try Again</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ HOW IT WORKS ═══════════════════ -->
+    <section class="section how-section" id="how-it-works">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">⚙️ Process</span>
+                <h2 class="section-title">How It Works</h2>
+                <p class="section-desc">Three simple steps to diagnose your plant's health.</p>
+            </div>
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-number">01</div>
+                    <div class="step-icon">📸</div>
+                    <h3>Capture</h3>
+                    <p>Take a clear photograph of the affected plant leaf. Ensure good lighting and focus on the damaged area.</p>
+                </div>
+                <div class="step-connector">
+                    <svg width="40" height="24" viewBox="0 0 40 24"><path d="M0 12h32m0 0l-8-8m8 8l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.3"/></svg>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">02</div>
+                    <div class="step-icon">🤖</div>
+                    <h3>Analyze</h3>
+                    <p>Our MobileNetV2 model processes the image and classifies it among 38 plant-disease and healthy-leaf classes.</p>
+                </div>
+                <div class="step-connector">
+                    <svg width="40" height="24" viewBox="0 0 40 24"><path d="M0 12h32m0 0l-8-8m8 8l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.3"/></svg>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">03</div>
+                    <div class="step-icon">💊</div>
+                    <h3>Treat</h3>
+                    <p>Receive a detailed diagnosis with disease information, severity level, and recommended treatment options.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ SUPPORTED PLANTS ═══════════════════ -->
+    <section class="section plants-section" id="plants">
+        <div class="container">
+            <div class="plants-header-row">
+                <div class="section-header plants-header-left">
+                    <span class="section-tag">🌱 Crop Coverage</span>
+                    <h2 class="section-title">Supported Plants</h2>
+                    <p class="section-desc">Our vision AI classifies leaves across 14 plant species and 38 disease or healthy-leaf classes.</p>
+                </div>
+                <div class="plants-download-action">
+                    <a href="https://drive.google.com/drive/folders/11VOvWhq4AAYxe6eZ1dElg188s2VvMgKe?usp=drive_link" target="_blank" rel="noopener noreferrer" class="plants-app-badge-btn" id="plantsSectionDownloadBtn">
+                        <div class="app-badge-icon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                            </svg>
+                        </div>
+                        <div class="app-badge-text">
+                            <span class="app-badge-sub">Mobile Edition</span>
+                            <span class="app-badge-title">Download App &darr;</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            <div class="plants-grid">
+                <div class="plant-card">
+                    <div class="plant-emoji">🍎</div>
+                    <h3>Apple</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Apple Scab</span>
+                        <span class="disease-tag disease-bad">Black Rot</span>
+                        <span class="disease-tag disease-bad">Cedar Rust</span>
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🍒</div>
+                    <h3>Cherry</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Powdery Mildew</span>
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🌽</div>
+                    <h3>Corn</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Common Rust</span>
+                        <span class="disease-tag disease-bad">Gray Leaf Spot</span>
+                        <span class="disease-tag disease-bad">Northern Blight</span>
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🍇</div>
+                    <h3>Grape</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Black Rot</span>
+                        <span class="disease-tag disease-bad">Esca</span>
+                        <span class="disease-tag disease-bad">Leaf Blight</span>
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🍑</div>
+                    <h3>Peach</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Bacterial Spot</span>
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🌶️</div>
+                    <h3>Pepper</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Bacterial Spot</span>
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🥔</div>
+                    <h3>Potato</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Early Blight</span>
+                        <span class="disease-tag disease-bad">Late Blight</span>
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🍓</div>
+                    <h3>Strawberry</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Leaf Scorch</span>
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🍅</div>
+                    <h3>Tomato</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Bacterial Spot</span>
+                        <span class="disease-tag disease-bad">Early Blight</span>
+                        <span class="disease-tag disease-bad">Late Blight</span>
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🫐</div>
+                    <h3>Blueberry</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🍊</div>
+                    <h3>Orange</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Huanglongbing</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🌿</div>
+                    <h3>Raspberry</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🫘</div>
+                    <h3>Soybean</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-good">Healthy</span>
+                    </div>
+                </div>
+                <div class="plant-card">
+                    <div class="plant-emoji">🎃</div>
+                    <h3>Squash</h3>
+                    <div class="plant-diseases">
+                        <span class="disease-tag disease-bad">Powdery Mildew</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+
+
+      <!-- ==========================================================================
+       FREQUENTLY ASKED QUESTIONS (FAQ)
+       ========================================================================== -->
+    <a id="faq"></a>
+    <section class="section faq-section" id="faqSection">
+        <div class="container faq-container">
+            <div class="section-header">
+                <span class="section-tag">💬 Clear Answers</span>
+                <h2 class="section-title">Frequently Asked <span class="gradient-text">Questions</span></h2>
+                <p class="section-desc">
+                    Helpful answers on PlantGuard AI diagnostic precision, photo capturing guidelines, and organic plant health treatments.
+                </p>
+            </div>
+
+            <!-- FAQ Filter Categories -->
+            <div class="faq-filters" id="faqFilters" role="tablist" aria-label="FAQ Categories">
+                <button type="button" class="faq-filter-btn active" data-category="all">All Questions (6)</button>
+                <button type="button" class="faq-filter-btn" data-category="model">🔬 AI Model</button>
+                <button type="button" class="faq-filter-btn" data-category="photo">📸 Photo Guide</button>
+                <button type="button" class="faq-filter-btn" data-category="mobile">📱 Mobile & Field</button>
+                <button type="button" class="faq-filter-btn" data-category="treatment">🌿 Bio-Remedies</button>
+                <button type="button" class="faq-filter-btn" data-category="privacy">🔒 Privacy</button>
+            </div>
+
+            <!-- FAQ Accordion List -->
+            <div class="faq-list" id="faqList">
+                <!-- Item 1 -->
+                <div class="faq-item active" data-category="model">
+                    <button type="button" class="faq-question" aria-expanded="true" aria-controls="faq-ans-1">
+                        <div class="faq-q-left">
+                            <span class="faq-cat-pill">🔬 AI Model</span>
+                            <span class="faq-q-title">How accurate is the PlantGuard AI disease detection model?</span>
+                        </div>
+                        <div class="faq-chevron-wrap">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </button>
+                    <div class="faq-answer-collapse" id="faq-ans-1" role="region">
+                        <div class="faq-answer-body">
+                            <p>The notebook trains a MobileNetV2 model on <strong>70,295 training images</strong> across 38 classes, then evaluates it on a separate validation split of 17,572 images.</p>
+                            <p style="margin-top: 10px;">The dataset has no separate test folder, so the notebook reports validation performance rather than independent test accuracy. Model confidence is not a guarantee of diagnosis.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item 2 -->
+                <div class="faq-item" data-category="photo">
+                    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-2">
+                        <div class="faq-q-left">
+                            <span class="faq-cat-pill">📸 Photo Guide</span>
+                            <span class="faq-q-title">What photo quality and angle give the most reliable diagnosis?</span>
+                        </div>
+                        <div class="faq-chevron-wrap">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </button>
+                    <div class="faq-answer-collapse" id="faq-ans-2" role="region">
+                        <div class="faq-answer-body">
+                            <p>To obtain maximum diagnostic certainty, follow these golden rules:</p>
+                            <ul class="faq-tips-list">
+                                <li><strong>Natural diffused daylight:</strong> Shoot in soft morning or overcast light. Avoid harsh direct sun reflections or intense camera flash.</li>
+                                <li><strong>Fill the frame:</strong> The infected leaf blade should fill at least <strong>60%–80%</strong> of the picture.</li>
+                                <li><strong>Focus sharply on lesions:</strong> Tap your screen to lock focus on discoloration, powdery spots, or wilting leaf margins.</li>
+                                <li><strong>Clean background:</strong> Hold a neutral hand or piece of cardboard behind the leaf if background foliage is distracting.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item 3 -->
+                <div class="faq-item" data-category="mobile">
+                    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-3">
+                        <div class="faq-q-left">
+                            <span class="faq-cat-pill">📱 Mobile & Field</span>
+                            <span class="faq-q-title">Does PlantGuard AI work on mobile phones or offline in the field?</span>
+                        </div>
+                        <div class="faq-chevron-wrap">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </button>
+                    <div class="faq-answer-collapse" id="faq-ans-3" role="region">
+                        <div class="faq-answer-body">
+                            <p><strong>Yes, 100%!</strong> The web application is engineered from the ground up for mobile devices with instant camera capture support on both iOS (Safari) and Android (Chrome).</p>
+                            <p style="margin-top: 10px;">Additionally, you can download our dedicated <strong>PlantGuard Mobile App (APK / PWA)</strong> from the link beside the Plants section, giving you rapid one-tap diagnoses while inspecting orchards or farms.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item 4 -->
+                <div class="faq-item" data-category="treatment">
+                    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-4">
+                        <div class="faq-q-left">
+                            <span class="faq-cat-pill">🌿 Bio-Remedies</span>
+                            <span class="faq-q-title">Are organic treatment alternatives provided for home gardeners?</span>
+                        </div>
+                        <div class="faq-chevron-wrap">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </button>
+                    <div class="faq-answer-collapse" id="faq-ans-4" role="region">
+                        <div class="faq-answer-body">
+                            <p>Every single diagnosed condition provides actionable management guidance tailored for both home gardeners and organic farmers:</p>
+                            <ul class="faq-tips-list">
+                                <li><strong>Biological controls:</strong> Recommendations such as <em>Bacillus subtilis</em> beneficial bacteria, copper octanoate sprays, and botanical Neem oil extracts.</li>
+                                <li><strong>Cultural practices:</strong> Sanitization methods, targeted pruning, air circulation tips, and drip irrigation practices to halt fungal spore transmission.</li>
+                                <li><strong>Commercial options:</strong> Chemical fungicide guidelines when intervention is required for large acreages.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item 5 -->
+                <div class="faq-item" data-category="privacy">
+                    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-5">
+                        <div class="faq-q-left">
+                            <span class="faq-cat-pill">🔒 Privacy & Data</span>
+                            <span class="faq-q-title">Is my leaf photo and diagnostic history kept confidential?</span>
+                        </div>
+                        <div class="faq-chevron-wrap">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </button>
+                    <div class="faq-answer-collapse" id="faq-ans-5" role="region">
+                        <div class="faq-answer-body">
+                            <p><strong>Your privacy is fully protected.</strong> Images uploaded for disease scanning are processed strictly in temporary runtime memory and are never retained, sold, or shared with third parties.</p>
+                            <p style="margin-top: 10px;">Diagnostic logs and scan records reside solely inside your personal browser's LocalStorage, meaning you retain complete ownership and can clear your history anytime with zero footprints left behind.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item 6 -->
+                <div class="faq-item" data-category="model">
+                    <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-ans-6">
+                        <div class="faq-q-left">
+                            <span class="faq-cat-pill">🌱 Crop Coverage</span>
+                            <span class="faq-q-title">Which 14 plant species and classes are supported?</span>
+                        </div>
+                        <div class="faq-chevron-wrap">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                    </button>
+                    <div class="faq-answer-collapse" id="faq-ans-6" role="region">
+                        <div class="faq-answer-body">
+                            <p>PlantGuard AI covers <strong>Apple, Blueberry, Cherry, Corn (Maize), Grape, Orange, Peach, Bell Pepper, Potato, Raspberry, Soybean, Squash, Strawberry, and Tomato</strong>.</p>
+                            <p style="margin-top: 10px;">The 38 classes include crop-specific diseases such as blights, rusts, spots, mildew, and Huanglongbing, plus healthy-leaf classes where available.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAQ CTA Card -->
+            <div class="faq-cta-card">
+                <div class="faq-cta-icon-wrap">
+                    <span class="faq-cta-emoji">🌿</span>
+                </div>
+                <div class="faq-cta-text">
+                    <h4>Have a suspect leaf ready to diagnose?</h4>
+                    <p>Upload your photograph now to get instant disease classification, confidence scores, and tailored remedy plans.</p>
+                </div>
+                <div class="faq-cta-action">
+                    <a href="#detect" class="btn btn-primary faq-cta-btn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Scan Leaf Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════ FOOTER ═══════════════════ -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <span class="logo-icon">🌿</span>
+                    <span class="logo-text">PlantGuard<span class="logo-accent">AI</span></span>
+                    <p>AI-powered plant disease detection using MobileNetV2 deep learning.</p>
+                </div>
+                <div class="footer-links">
+                    <h4>Quick Links</h4>
+                    <a href="#home">Home</a>
+                    <a href="#detect">Detect Disease</a>
+                    <a href="#how-it-works">How It Works</a>
+                    <a href="#plants">Supported Plants</a>
+                    <a href="https://drive.google.com/drive/folders/11VOvWhq4AAYxe6eZ1dElg188s2VvMgKe?usp=drive_link" target="_blank" rel="noopener noreferrer">Download App</a>
+                    <a href="#faqSection">FAQs</a>
+                </div>
+                <div class="footer-tech">
+                    <h4>Technology</h4>
+                    <a href="#">MobileNetV2</a>
+                    <a href="#">Pytorch</a>
+                    <a href="#">FastAPI</a>
+                    <a href="#">Transfer Learning</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>© 2026 PlantGuard AI — Built with 💚 for healthier plants.</p>
+            </div>
+        </div>
+    </footer>
+
+
+
+    <!-- ═══════════════════ THEME, FAQ & MODAL SCRIPTS ═══════════════════ -->
+    <script>
+    (function() {
+        // --- 1. THEME TOGGLE (LIGHT / DARK) ---
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            try { localStorage.setItem('plantguard_theme', theme); } catch(e) {}
+        }
+        function getCurrentTheme() {
+            return document.documentElement.getAttribute('data-theme') || 'light';
+        }
+        if (themeToggleBtn) {
+            themeToggleBtn.addEventListener('click', () => {
+                const nextTheme = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+                setTheme(nextTheme);
+            });
+        }
+
+        // --- 2. FAQ ACCORDION INTERACTIVITY ---
+        const faqItems = document.querySelectorAll('.faq-item');
+        faqItems.forEach(item => {
+            const btn = item.querySelector('.faq-question');
+            if (!btn) return;
+            btn.addEventListener('click', () => {
+                const isActive = item.classList.contains('active');
+                faqItems.forEach(other => {
+                    if (other !== item) {
+                        other.classList.remove('active');
+                        const otherBtn = other.querySelector('.faq-question');
+                        if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+                    }
+                });
+                if (isActive) {
+                    item.classList.remove('active');
+                    btn.setAttribute('aria-expanded', 'false');
+                } else {
+                    item.classList.add('active');
+                    btn.setAttribute('aria-expanded', 'true');
+                }
+            });
+        });
+
+        // FAQ Category Filter
+        const filterBtns = document.querySelectorAll('.faq-filter-btn');
+        filterBtns.forEach(fBtn => {
+            fBtn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                fBtn.classList.add('active');
+                const cat = fBtn.getAttribute('data-category');
+                faqItems.forEach(item => {
+                    const itemCat = item.getAttribute('data-category');
+                    if (cat === 'all' || itemCat === cat) {
+                        item.style.display = 'block';
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // --- 3. DOWNLOAD APP MODAL LOGIC ---
+        const downloadModal = document.getElementById('downloadModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        function closeModal() {
+            if (downloadModal) {
+                downloadModal.classList.remove('open');
+                document.body.style.overflow = '';
+            }
+        }
+
+        if (closeModalBtn) {
+            closeModalBtn.addEventListener('click', closeModal);
+        }
+
+        if (downloadModal) {
+            downloadModal.addEventListener('click', (e) => {
+                if (e.target === downloadModal) {
+                    closeModal();
+                }
+            });
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && downloadModal && downloadModal.classList.contains('open')) {
+                closeModal();
+            }
+        });
+    })();
+    </script>
+    <script src="app.js"></script>
+</body>
+</html>
