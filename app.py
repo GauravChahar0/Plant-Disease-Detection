@@ -11,6 +11,7 @@ Usage:
 import os
 import io
 import json
+import logging
 import numpy as np
 import uvicorn
 from PIL import Image, UnidentifiedImageError
@@ -31,9 +32,9 @@ from torchvision import models, transforms
 # ──────────────────────────────────────────────
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
-MODEL_DIR = os.path.join(BASE_DIR, "model")
-MODEL_PATH = os.path.join(MODEL_DIR, "plant_disease_mobilenetv2.pth")
-CLASS_NAMES_PATH = os.path.join(MODEL_DIR, "class_names.json")
+RESULTS_DIR = os.path.join(BASE_DIR, "results")
+MODEL_PATH = os.path.join(RESULTS_DIR, "plant_disease_mobilenetv2_finetuned.pth")
+CLASS_NAMES_PATH = os.path.join(RESULTS_DIR, "class_labels.json")
 IMG_SIZE = 224
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
@@ -232,29 +233,30 @@ DISEASE_INFO_NORMALIZED = {
     key.casefold(): value for key, value in DISEASE_INFO.items()
 }
 
+DISEASE_INFO_ALIASES = {
+    "cherry_(including_sour)___powdery_mildew": "cherry___powdery_mildew",
+    "cherry_(including_sour)___healthy": "cherry___healthy",
+    "corn_(maize)___cercospora_leaf_spot_gray_leaf_spot": "corn___gray_leaf_spot",
+    "corn_(maize)___common_rust_": "corn___common_rust",
+    "corn_(maize)___northern_leaf_blight": "corn___northern_leaf_blight",
+    "corn_(maize)___healthy": "corn___healthy",
+    "grape___esca_(black_measles)": "grape___esca",
+    "grape___leaf_blight_(isariopsis_leaf_spot)": "grape___leaf_blight",
+    "pepper,_bell___bacterial_spot": "pepper___bacterial_spot",
+    "pepper,_bell___healthy": "pepper___healthy",
+}
+
 
 # ──────────────────────────────────────────────
 # Model loading helper
 # ──────────────────────────────────────────────
-def load_pytorch_model(model_path, num_classes, device):
-    """Build MobileNetV2 with the same architecture used in training and load weights."""
+def load_pytorch_model(checkpoint, device):
+    """Build the MobileNetV2 architecture used by the training notebook."""
     model = models.mobilenet_v2(weights=None)
-
-    # Rebuild the same classifier head used during training:
-    # The training notebook only replaces classifier[1] with a single Linear layer.
     in_features = model.classifier[1].in_features  # 1280
-    model.classifier[1] = nn.Linear(in_features, num_classes)
-
-    # Load saved checkpoint
-    checkpoint = torch.load(model_path, map_location=device, weights_only=False)
-    if isinstance(checkpoint, dict) and 'model_state_dict' in checkpoint:
-        model.load_state_dict(checkpoint['model_state_dict'])
-    else:
-        model.load_state_dict(checkpoint)
-
-    model = model.to(device)
-    model.eval()
-    return model
+    model.classifier[1] = nn.Linear(in_features, checkpoint["num_classes"])
+    model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+    return model.to(device).eval()
 
 
 # ──────────────────────────────────────────────
@@ -265,6 +267,24 @@ app = FastAPI(
     description="Upload a plant leaf image to detect diseases using AI (PyTorch)",
     version="1.0.0"
 )
+
+logger = logging.getLogger(__name__)
+
+
+@app.exception_handler(Exception)
+async def handle_unexpected_error(request: Request, exc: Exception):
+    """Return a JSON error for unexpected backend failures."""
+    logger.error(
+        "Unhandled error while handling %s %s",
+        request.method,
+        request.url.path,
+        exc_info=(type(exc), exc, exc.__traceback__),
+    )
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An unexpected server error occurred while processing the request."},
+    )
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -287,48 +307,66 @@ templates = Jinja2Templates(directory="templates") if os.path.exists(os.path.joi
 # Globals
 model = None
 class_names = None
+inference_transform = None
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-# Inference transform (must match validation transform from training)
-inference_transform = transforms.Compose([
-    transforms.Resize(256),
-    transforms.CenterCrop(IMG_SIZE),
-    transforms.ToTensor(),
-    transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
-])
 
 
 def load_model_and_classes():
     """Load the trained PyTorch model and class names safely."""
-    global model, class_names
-    if model is not None and class_names is not None:
+    global model, class_names, inference_transform
+    if model is not None and class_names is not None and inference_transform is not None:
         return True
 
     if not os.path.exists(MODEL_PATH):
         print(f"[WARNING] Model file not found: {MODEL_PATH}")
-        print("  Run the training notebook first to train and save the model.")
+        print("  Export the fine-tuned model from the notebook into the results/ directory.")
         return False
 
     try:
-        checkpoint = torch.load(MODEL_PATH, map_location=device, weights_only=False)
+        checkpoint = torch.load(MODEL_PATH, map_location=device, weights_only=True)
+        if not isinstance(checkpoint, dict) or "model_state_dict" not in checkpoint:
+            raise ValueError("The fine-tuned checkpoint is missing model_state_dict.")
 
-        # Extract class names from checkpoint (training notebook embeds them)
-        if isinstance(checkpoint, dict) and 'class_names' in checkpoint:
-            class_names = checkpoint['class_names']
-            print(f"[OK] Loaded {len(class_names)} class names from checkpoint")
-        elif os.path.exists(CLASS_NAMES_PATH):
-            with open(CLASS_NAMES_PATH, 'r') as f:
-                class_names = json.load(f)
-            print(f"[OK] Loaded {len(class_names)} class names from {CLASS_NAMES_PATH}")
-        else:
-            print(f"[WARNING] Class names not found in checkpoint or {CLASS_NAMES_PATH}")
-            return False
+        checkpoint_class_names = checkpoint.get("class_names")
+        if not isinstance(checkpoint_class_names, list) or not checkpoint_class_names:
+            raise ValueError("The checkpoint is missing its class_names list.")
+        if not all(isinstance(name, str) for name in checkpoint_class_names):
+            raise ValueError("The checkpoint class_names must contain only strings.")
 
-        num_classes = checkpoint.get('num_classes', len(class_names))
-        model = load_pytorch_model(MODEL_PATH, num_classes, device)
+        num_classes = checkpoint.get("num_classes")
+        if not isinstance(num_classes, int) or num_classes != len(checkpoint_class_names):
+            raise ValueError("The checkpoint num_classes does not match class_names.")
+
+        if os.path.exists(CLASS_NAMES_PATH):
+            with open(CLASS_NAMES_PATH, "r", encoding="utf-8") as labels_file:
+                labels_from_file = json.load(labels_file)
+            if labels_from_file != checkpoint_class_names:
+                raise ValueError("class_labels.json does not match the checkpoint class order.")
+
+        image_size = checkpoint.get("image_size", IMG_SIZE)
+        mean = checkpoint.get("mean", IMAGENET_MEAN)
+        std = checkpoint.get("std", IMAGENET_STD)
+        if not isinstance(image_size, int) or image_size <= 0:
+            raise ValueError("The checkpoint image_size must be a positive integer.")
+        if len(mean) != 3 or len(std) != 3:
+            raise ValueError("The checkpoint mean and std must contain three channels.")
+
+        loaded_model = load_pytorch_model(checkpoint, device)
+        loaded_transform = transforms.Compose([
+            transforms.Resize(256),
+            transforms.CenterCrop(image_size),
+            transforms.ToTensor(),
+            transforms.Normalize(mean, std),
+        ])
+
+        model = loaded_model
+        class_names = checkpoint_class_names
+        inference_transform = loaded_transform
+        print(f"[OK] Loaded {len(class_names)} classes from the fine-tuned checkpoint")
         print(f"[OK] PyTorch model loaded from: {MODEL_PATH}")
         print(f"  Device: {device}")
-        print(f"  Classes: {class_names}")
+        print(f"  Image size: {image_size}")
+        print(f"  Variant: {checkpoint.get('variant', 'unknown')}")
         return True
     except Exception as e:
         print(f"[ERROR] Failed to load model: {e}")
@@ -423,10 +461,11 @@ async def predict(file: UploadFile = File(...)):
             class_name = class_names[idx]
             parts = class_name.split("___")
             plant = parts[0].replace(",", "").replace("_", " ").strip()
-            disease = parts[1].replace("_", " ") if len(parts) > 1 else "Plant Foliage"
+            disease = parts[1].replace("_", " ").strip() if len(parts) > 1 else "Plant Foliage"
 
             # Look up disease info
             info_key = class_name.replace(" ", "_").casefold()
+            info_key = DISEASE_INFO_ALIASES.get(info_key, info_key)
             disease_data = DISEASE_INFO_NORMALIZED.get(info_key, {
                 "description": "No information available for this condition.",
                 "treatment": "Consult a local agricultural extension service for guidance.",
