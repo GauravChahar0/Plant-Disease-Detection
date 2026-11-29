@@ -463,4 +463,6 @@ if os.path.exists(FRONTEND_DIR):
 
 
 if __name__ == "__main__":
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
+    port = int(os.environ.get("PORT", 8000))
+    is_dev = "RENDER" not in os.environ and os.environ.get("ENVIRONMENT", "development").lower() == "development"
+    uvicorn.run("app:app", host="0.0.0.0", port=port, reload=is_dev)

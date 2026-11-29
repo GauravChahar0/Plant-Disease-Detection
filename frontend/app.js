@@ -164,32 +164,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function getBackendCandidates() {
-        const port = window.location.port;
-        const host = window.location.hostname || 'localhost';
-        const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
-        const urls = [];
+        const isFile = window.location.protocol === 'file:';
+        const host = window.location.hostname || '';
+        const port = window.location.port || '';
+        const isLocalhost = host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0';
 
-        // If served directly from the FastAPI backend on port 8000
-        if (port === '8000') {
-            urls.push('/api/predict');
-            urls.push('/predict');
+        // 1. Deployed on Render, Railway, VPS, or any cloud/production domain
+        // ALWAYS use relative endpoints (/api/predict, /predict) on production
+        if (!isFile && !isLocalhost) {
+            return ['/api/predict', '/predict'];
         }
 
-        // If running from VS Code Live Server (port 5500, 5501, etc.), file://, or another dev server
-        if (host && host !== 'localhost' && host !== '127.0.0.1') {
-            urls.push(`${protocol}//${host}:8000/api/predict`);
-            urls.push(`${protocol}//${host}:8000/predict`);
+        // 2. Localhost served directly from FastAPI (e.g. port 8000)
+        if (isLocalhost && port === '8000') {
+            return ['/api/predict', '/predict'];
         }
 
-        urls.push('http://127.0.0.1:8000/api/predict');
-        urls.push('http://localhost:8000/api/predict');
-        urls.push('http://127.0.0.1:8000/predict');
-        urls.push('http://localhost:8000/predict');
+        // 3. Local development via VS Code Live Server (port 5500, 5501) or file://
+        const urls = [
+            'http://127.0.0.1:8000/api/predict',
+            'http://localhost:8000/api/predict',
+            'http://127.0.0.1:8000/predict',
+            'http://localhost:8000/predict'
+        ];
 
-        // Relative fallback
-        if (port !== '8000') {
-            urls.push('/api/predict');
-            urls.push('/predict');
+        if (!isFile) {
+            urls.push('/api/predict', '/predict');
         }
 
         return [...new Set(urls)];
@@ -199,6 +199,9 @@ document.addEventListener('DOMContentLoaded', () => {
         showState('loading');
         analyzeBtn.disabled = true;
 
+        const isLocalhost = window.location.hostname === 'localhost' || 
+                            window.location.hostname === '127.0.0.1' || 
+                            window.location.protocol === 'file:';
         const candidateUrls = getBackendCandidates();
         let lastError = null;
         let successfulData = null;
@@ -214,8 +217,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: formData
                 });
 
-                // If a static server (e.g. Live Server on 5500/5501) returns 404, try next candidate
-                if (response.status === 404) {
+                // If a local static dev server (e.g. Live Server on 5500/5501) returns 404, try next candidate
+                if (response.status === 404 && isLocalhost && candidateUrls.length > 1) {
                     lastError = new Error(`Endpoint not found (404) at ${url}`);
                     continue;
                 }
@@ -228,13 +231,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     try {
                         data = JSON.parse(rawText);
                     } catch {
-                        // Response body is not JSON (e.g. HTML error page)
                         data = null;
                     }
                 }
 
                 if (!response.ok) {
-                    const detail = data && data.detail ? data.detail : `Server error: HTTP ${response.status}`;
+                    // Check for common cloud deployment error statuses
+                    if (response.status === 404) {
+                        throw new Error(
+                            'API endpoint /api/predict returned 404 (Not Found).\n\n' +
+                            'If you deployed on Render as a "Static Site", please redeploy as a "Web Service" so the Python backend (FastAPI/PyTorch) can run.'
+                        );
+                    }
+                    if (response.status === 502 || response.status === 503 || response.status === 504) {
+                        throw new Error(
+                            `Backend server is starting up or temporarily unavailable (HTTP ${response.status}).\n\n` +
+                            'Render free tier instances sleep after inactivity and can take up to 50 seconds to wake up. Please wait 20-30 seconds and click "Try Again".'
+                        );
+                    }
+                    const detail = (data && data.detail) ? data.detail : `Server error: HTTP ${response.status}`;
                     throw new Error(detail);
                 }
 
@@ -249,12 +264,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error('No predictions returned from the model.');
                 }
             } catch (err) {
-                // If it's a known error from the backend (e.g. invalid file, too large, model error), don't try other URLs
                 if (reachedBackend) {
                     lastError = err;
                     break;
                 }
-                // Otherwise it was a connection refusal / network error; record and try next URL
                 lastError = err;
             }
         }
@@ -267,14 +280,24 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error('Prediction failed across candidate endpoints:', lastError);
             let displayMessage = lastError ? lastError.message : 'Analysis failed. Please try again.';
 
-            // Provide clear guidance if the backend wasn't running
             if (!reachedBackend) {
-                displayMessage =
-                    'Backend server is not running on port 8000.\n\n' +
-                    'Please start the backend server:\n' +
-                    '1. Open a terminal in the project directory\n' +
-                    '2. Run: python app.py\n' +
-                    '3. Click "Try Again" or open http://localhost:8000';
+                if (!isLocalhost) {
+                    // On Render / Cloud
+                    displayMessage =
+                        'Cannot connect to the backend server on Render.\n\n' +
+                        'Things to check:\n' +
+                        '1. In your Render Dashboard, ensure your service is deployed as a "Web Service" (NOT a "Static Site").\n' +
+                        '2. Verify the Web Service status is "Live" and has not crashed or run out of memory.\n' +
+                        '3. If using Render Free tier, the service may be spinning up from sleep. Please wait a moment and click "Try Again".';
+                } else {
+                    // On Localhost
+                    displayMessage =
+                        'Backend server is not running on port 8000.\n\n' +
+                        'Please start the backend server:\n' +
+                        '1. Open a terminal in the project directory\n' +
+                        '2. Run: python app.py\n' +
+                        '3. Click "Try Again" or open http://localhost:8000';
+                }
             }
 
             showError(displayMessage);
