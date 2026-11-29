@@ -32,7 +32,7 @@ from torchvision import models, transforms
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
 MODEL_DIR = os.path.join(BASE_DIR, "model")
-MODEL_PATH = os.path.join(MODEL_DIR, "plant_disease_mobilenetv2.pth")
+MODEL_PATH = os.path.join("model","plant_disease_mobilenetv2.pth")
 CLASS_NAMES_PATH = os.path.join(MODEL_DIR, "class_names.json")
 IMG_SIZE = 224
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
